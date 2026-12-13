@@ -1,0 +1,35 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>搜一搜 · 选题台</title>
+<style>
+*{box-sizing:border-box}body{background:#f3f5f2;color:#193933;font:15px/1.65 "Microsoft YaHei",sans-serif;margin:0}main{max-width:1100px;margin:auto;padding:32px 4%}header{background:#103932;color:white}h1{font-size:30px;margin:6px 0}small,summary{font-size:13px;color:#60716c}header small{color:#a9d9c5}button,input,select{border:1px solid #d1dcd7;border-radius:8px;background:white;color:inherit;padding:10px 13px;font:inherit;margin:3px 5px 3px 0;max-width:100%}button,select,summary{cursor:pointer}.on,button:hover{background:#126c56;color:white}#tips{padding:14px 0}#tips button{font-size:13px;padding:4px 8px}article{background:white;margin:10px 0;border-radius:12px;padding:18px 22px;border:1px solid #e1e9e4}h3{margin:5px 0;font-size:17px}b,a{color:#087358}img{max-width:100%;display:block;margin:10px 0}p{margin:6px 0;color:#52655f}#total{font-weight:bold;margin:14px 0}label{white-space:nowrap}details{margin-top:8px}a{display:inline-block;margin-right:15px}section{margin-top:15px}#suggest{white-space:pre-line}#bar{display:flex;align-items:center;flex-wrap:wrap;gap:5px}#bar input{flex:1;min-width:180px}
+</style>
+<header><main><small>微信搜一搜　 /　 本地快照</small><h1>选题台</h1><div id="stats"></div></main></header>
+<main><nav></nav><div id="tips"></div>
+<div id="bar"><input type="search" placeholder="搜索标题、摘要或公众号"><select><option>所有卡片</option><option>有阅读标记，待补详情</option><option>已有文章链接</option><option>尚无链接</option><option>各词前十条</option></select><button id="clear">重置</button></div>
+<small>排序沿用采集时的页面顺序。阅读标记来自卡片识别，空白表示未读到。联想词与阅读数均不能代表搜索次数。</small>
+<div id="total"></div><section></section></main>
+<script>
+const [rows,tips]=/*DATA*/;
+const $=s=>document.querySelector(s), el=(p,t,v)=>{let a=document.createElement(t);a.textContent=v||'';p.append(a);return a};
+const keys=[...new Set(rows.map(r=>r.关键词))],q=$('input'),sel=$('select'),out=$('section');
+let key='';
+$('#stats').textContent=keys.length+' 个关键词　 /　 '+rows.length+' 张卡片　 /　 '+rows.filter(r=>r.url).length+' 条已关联　 /　 '+rows.filter(r=>r['阅读量标记（OCR）']).length+' 条有阅读标记';
+function draw(){
+ $('nav').replaceChildren();$('#tips').replaceChildren();out.replaceChildren();
+ for(let k of ['',...keys]){let b=el($('nav'),'button',k||'全部关键词');b.className=k===key?'on':'';b.onclick=()=>{key=k;draw()}}
+ for(let k of key?[key]:keys){
+ if(!tips[k])continue;let [time,words]=tips[k],p=el($('#tips'),'div');el(p,'small',k+' · 文章联想词　'+time+'　');
+ for(let w of words){let b=el(p,'button',w);b.onclick=()=>{q.value=w.toLowerCase().startsWith(k.toLowerCase())?(w.slice(k.length).trim()||w):w;key=k;sel.selectedIndex=0;draw()}}}
+ let n=0;
+ for(let r of rows){
+ let mark=r['阅读量标记（OCR）'],acct=r.复核账号||r['公众号（OCR）'],title=r['标题（控件）'],desc=r['摘要片段（OCR）'];
+ if(key&&key!==r.关键词||![true,mark&&!r.url,r.url,!r.url,+r.页面顺序<=10][sel.selectedIndex]||![title,acct,desc].join(' ').toLowerCase().includes(q.value.trim().toLowerCase()))continue;
+ n++;let a=el(out,'article');el(a,'small',r.关键词+'　#'+r.页面顺序+'　'+(acct||'账号待核对')+'　'+(r.复核时间||r['发布时间原文（OCR）']||''));if(mark)el(a,'b','　卡片阅读 '+mark);
+ el(a,'h3',title);el(a,'p',desc);
+ if(r.url){let link=el(a,'a','查看原文 ↗');link.href=r.url;link.target='_blank';link.rel='noreferrer noopener';el(a,'small',[r.详情_阅读,r.详情_分享,r.详情_赞,r.详情_推荐,r.详情_采集时间,r.匹配状态].filter(Boolean).join('　'))}
+ if(r.img){let d=el(a,'details');el(d,'summary','核对卡片原图');d.ontoggle=()=>{if(d.open&&!d.querySelector('img'))el(d,'img').src='data:image/png;base64,'+r.img}}
+ }
+ $('#total').textContent=n?'显示 '+n+' 张卡片':'当前样本没有匹配项，可调整筛选条件';
+}
+q.oninput=sel.onchange=draw;$('#clear').onclick=()=>{q.value=key='';sel.selectedIndex=0;draw()};draw()
+</script></html>
+
